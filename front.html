@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Car Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #7e22ce 50%, #1e293b 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            color: #d8b4fe;
+            font-size: 0.875rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed rgba(168, 85, 247, 0.5);
+            border-radius: 0.75rem;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-zone:hover {
+            border-color: #a855f7;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-zone.dragover {
+            border-color: #a855f7;
+            background: rgba(168, 85, 247, 0.1);
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1rem;
+            color: #a855f7;
+        }
+
+        .preview-container {
+            position: relative;
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 320px;
+            object-fit: cover;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #dc2626;
+        }
+
+        .classify-btn {
+            width: 100%;
+            margin-top: 1.5rem;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            color: white;
+            font-weight: 600;
+            padding: 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .classify-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.5);
+        }
+
+        .classify-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-box {
+            margin-top: 1.5rem;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 0;
+            color: #d8b4fe;
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #a855f7;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem 0;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 1rem;
+            border: 4px solid rgba(168, 85, 247, 0.3);
+            border-top-color: #a855f7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .top-prediction {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2));
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .check-icon {
+            color: #4ade80;
+            flex-shrink: 0;
+        }
+
+        .prediction-list {
+            margin-top: 1rem;
+        }
+
+        .prediction-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: background 0.3s;
+        }
+
+        .prediction-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .prediction-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .prediction-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #a855f7, #ec4899);
+            border-radius: 999px;
+            transition: width 0.5s ease;
+        }
+
+        .instructions {
+            margin-top: 3rem;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .instruction-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .instruction-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .instruction-item {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .instruction-number {
+            background: #a855f7;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <path d="M5 17h14v-2h-3l-2-4H10l-2 4H5v2z"/>
+                    <path d="M16 9l2-2h3v5h-4"/>
+                    <path d="M8 9l-2-2H3v5h4"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <circle cx="17" cy="17" r="2"/>
+                </svg>
+            </div>
+            <div>
+                <h1>AI Car Classifier</h1>
+                <div class="subtitle">Powered by Vision Transformer</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="grid">
+            <!-- Upload Section -->
+            <div>
+                <div class="card">
+                    <h2 class="card-title">Upload Car Image</h2>
+                    
+                    <div id="uploadZone" class="upload-zone">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <p style="font-size: 1.125rem; margin-bottom: 0.5rem;">Drop your image here</p>
+                        <p style="color: #d8b4fe; font-size: 0.875rem;">or click to browse</p>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                    </div>
+
+                    <div id="previewContainer" class="preview-container hidden">
+                        <img id="previewImage" class="preview-image" alt="Preview">
+                        <button id="closeBtn" class="close-btn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button id="classifyBtn" class="classify-btn hidden">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 17h14v-2h-3l-2-4H10l-2 4H5v2z"/>
+                            <path d="M16 9l2-2h3v5h-4"/>
+                            <path d="M8 9l-2-2H3v5h4"/>
+                            <circle cx="7" cy="17" r="2"/>
+                            <circle cx="17" cy="17" r="2"/>
+                        </svg>
+                        <span>Classify Car</span>
+                    </button>
+
+                    <button id="loadingBtn" class="classify-btn hidden" disabled>
+                        <div style="width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <span>Analyzing...</span>
+                    </button>
+
+                    <div id="errorBox" class="error-box hidden">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <p id="errorMessage" style="font-size: 0.875rem;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div>
+                <div class="card">
+                    <h2 class="card-title">Predictions</h2>
+                    
+                    <div id="emptyState" class="empty-state">
+                        <div class="empty-icon">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 17h14v-2h-3l-2-4H10l-2 4H5v2z"/>
+                                <path d="M16 9l2-2h3v5h-4"/>
+                                <path d="M8 9l-2-2H3v5h4"/>
+                                <circle cx="7" cy="17" r="2"/>
+                                <circle cx="17" cy="17" r="2"/>
+                            </svg>
+                        </div>
+                        <p>Upload an image to see predictions</p>
+                    </div>
+
+                    <div id="loadingState" class="loading hidden">
+                        <div class="spinner"></div>
+                        <p>Analyzing your car image...</p>
+                    </div>
+
+                    <div id="resultsContainer" class="hidden">
+                        <div class="top-prediction">
+                            <svg class="check-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                            <div style="flex: 1;">
+                                <p style="color: #d8b4fe; font-size: 0.875rem; margin-bottom: 0.25rem;">Top Prediction</p>
+                                <p id="topCar" style="font-size: 1.25rem; font-weight: bold;"></p>
+                                <p id="topConfidence" style="color: #d8b4fe; font-size: 1.125rem; margin-top: 0.25rem;"></p>
+                            </div>
+                        </div>
+
+                        <div class="prediction-list">
+                            <p style="font-weight: 600; font-size: 0.875rem; margin-bottom: 0.75rem;">Top 5 Predictions</p>
+                            <div id="predictionsList"></div>
+                        </div>
+
+                        <button id="resetBtn" class="classify-btn" style="background: rgba(255, 255, 255, 0.1); margin-top: 1.5rem;">
+                            Classify Another Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem;">How to Use</h3>
+            <div class="instruction-grid">
+                <div class="instruction-item">
+                    <div class="instruction-number">1</div>
+                    <div>
+                        <p style="font-weight: 600; margin-bottom: 0.25rem;">Upload Image</p>
+                        <p style="color: #d8b4fe; font-size: 0.875rem;">Drag and drop or click to select a car image</p>
+                    </div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-number">2</div>
+                    <div>
+                        <p style="font-weight: 600; margin-bottom: 0.25rem;">Classify</p>
+                        <p style="color: #d8b4fe; font-size: 0.875rem;">Click the classify button to analyze the image</p>
+                    </div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-number">3</div>
+                    <div>
+                        <p style="font-weight: 600; margin-bottom: 0.25rem;">View Results</p>
+                        <p style="color: #d8b4fe; font-size: 0.875rem;">See the predicted car model with confidence scores</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/predict';
+        
+        let selectedFile = null;
+        
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const closeBtn = document.getElementById('closeBtn');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const loadingBtn = document.getElementById('loadingBtn');
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Click to upload
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Handle file selection
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select an image file');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                uploadZone.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+                classifyBtn.classList.remove('hidden');
+                errorBox.classList.add('hidden');
+                resultsContainer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Close preview
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetApp();
+        });
+
+        // Reset button
+        resetBtn.addEventListener('click', resetApp);
+
+        // Classify image
+        classifyBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            classifyBtn.classList.add('hidden');
+            loadingBtn.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Prediction failed');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                showError('Failed to classify image. Make sure the server is running on http://localhost:8000');
+                classifyBtn.classList.remove('hidden');
+                loadingBtn.classList.add('hidden');
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            }
+        });
+
+        // Display results
+        function displayResults(data) {
+            loadingBtn.classList.add('hidden');
+            loadingState.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            document.getElementById('topCar').textContent = data.predicted_car;
+            document.getElementById('topConfidence').textContent = 
+                `${data.confidence.toFixed(2)}% confidence`;
+
+            const predictionsList = document.getElementById('predictionsList');
+            predictionsList.innerHTML = '';
+
+            data.top5_predictions.forEach((pred, idx) => {
+                const item = document.createElement('div');
+                item.className = 'prediction-item';
+                item.innerHTML = `
+                    <div class="prediction-header">
+                        <span style="font-weight: 500;">${idx + 1}. ${pred.class}</span>
+                        <span style="color: #d8b4fe; font-weight: 600;">${pred.probability.toFixed(2)}%</span>
+                    </div>
+                    <div class="prediction-bar">
+                        <div class="prediction-fill" style="width: ${pred.probability}%"></div>
+                    </div>
+                `;
+                predictionsList.appendChild(item);
+            });
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorBox.classList.remove('hidden');
+        }
+
+        // Reset app
+        function resetApp() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadZone.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            classifyBtn.classList.add('hidden');
+            loadingBtn.classList.add('hidden');
+            errorBox.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+            loadingState.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
